@@ -2,7 +2,6 @@ package com.github.mczjuops.mczjugamecore.command.partycommand.subcommands;
 
 import com.github.mczjuops.mczjugamecore.MCZJUGameCore;
 import com.github.mczjuops.mczjugamecore.command.partycommand.PartySubCommands;
-import com.github.mczjuops.mczjugamecore.game.GameState;
 import com.github.mczjuops.mczjugamecore.player.PlayerExt;
 import com.github.mczjuops.mczjugamecore.player.party.Party;
 import com.github.mczjuops.mczjugamecore.player.strategy.PlayerQuitReason;
@@ -23,8 +22,8 @@ import java.util.UUID;
 
 /**
  * 队长通过 /party warp 将队员传送到自己身边。
- * 队长必须未加入游戏或处于 WAITING；在游戏中的队员直接通过玩家管理器退出，
- * 等待 10 tick 后复查队伍、在线状态、队长游戏状态和队员游戏归属，再传送到队长执行命令时的位置，不自动加入游戏。
+ * 若全队有人在游戏中，先通过玩家管理器退出（包括队长），10 tick 后确认全队仍在线、同队且未入局，再传送。
+ * 队长在游戏中时使用退出后的位置，否则使用执行命令时的位置。传送不会自动加入游戏。
  */
 public class WarpCommand extends PartySubCommands {
 
@@ -45,11 +44,11 @@ public class WarpCommand extends PartySubCommands {
     /** @return 帮助中的功能说明及使用限制 */
     @Override
     public String getDescription() {
-        return "将队员传送到队长身边（仅队长未入局或等待中，队员先退出游戏，10 tick 后传送）";
+        return "将队员传送到队长身边（队长和队员均先退出所在游戏，10 tick 后传送）";
     }
 
     /**
-     * 注册无参数的 warp 子命令，沿用 party 根命令的权限；执行时检查队长身份和游戏状态，再退出队员的游戏。
+     * 注册无参数的 warp 子命令，沿用 party 根命令的权限，仅队长可以执行。
      * @param parent 队伍命令的父节点
      */
     @Override
@@ -74,11 +73,6 @@ public class WarpCommand extends PartySubCommands {
             player.sender().warn("只有队长才能传送队伍成员！");
             return 0;
         }
-        var leaderGame = player.getGame();
-        if (leaderGame != null && leaderGame.getState() != GameState.WAITING) {
-            player.sender().warn("队长必须未加入游戏或处于等待状态，才能传送队伍成员！");
-            return 0;
-        }
         if (pendingWarps.contains(party.getId())) {
             player.sender().warn("队伍正在退出游戏并等待传送，请稍候！");
             return 0;
@@ -86,17 +80,18 @@ public class WarpCommand extends PartySubCommands {
 
         var players = party.getAllPlayer();
         Location destination = p.getLocation();
-        if (players.stream().anyMatch(member -> !member.equals(player) && member.getGame() != null)) {
+        boolean leaderInGame = player.getGame() != null;
+        if (players.stream().anyMatch(member -> member.getGame() != null)) {
             pendingWarps.add(party.getId());
             try {
                 for (PlayerExt member : players) {
-                    if (!member.equals(player)) {
+                    if (member.getGame() != null) {
                         member.quitGame(PlayerQuitReason.COMMAND_QUIT);
                     }
                 }
                 Bukkit.getScheduler().runTaskLater(MCZJUGameCore.getInstance(), () -> {
                     try {
-                        completeDelayedWarp(player, party, players, destination);
+                        completeDelayedWarp(player, party, players, leaderInGame ? p.getLocation() : destination);
                     } finally {
                         pendingWarps.remove(party.getId());
                     }
@@ -105,7 +100,7 @@ public class WarpCommand extends PartySubCommands {
                 pendingWarps.remove(party.getId());
                 throw e;
             }
-            player.sender().info("已让队员退出游戏，将在 10 tick 后传送全队。");
+            player.sender().info("全队已退出所在游戏，将在 10 tick 后传送。");
             return Command.SINGLE_SUCCESS;
         }
         return teleportMembers(player, players, destination);
@@ -113,11 +108,6 @@ public class WarpCommand extends PartySubCommands {
 
     private void completeDelayedWarp(PlayerExt player, Party party, List<PlayerExt> players, Location destination) {
         if (!player.player().isOnline()) return;
-        var leaderGame = player.getGame();
-        if (leaderGame != null && leaderGame.getState() != GameState.WAITING) {
-            player.sender().warn("队长已不处于未入局或等待状态，本次传送已取消。");
-            return;
-        }
         var currentPlayers = party.getAllPlayer();
         if (player.getParty() != party || !party.isLeader(player)
                 || currentPlayers.size() != players.size() || !currentPlayers.containsAll(players)) {
@@ -125,7 +115,6 @@ public class WarpCommand extends PartySubCommands {
             return;
         }
         for (PlayerExt member : players) {
-            if (member.equals(player)) continue;
             if (!member.player().isOnline() || member.getParty() != party || member.getGame() != null) {
                 player.sender().warn("队伍成员 %s 已离线、离队或仍在游戏中，本次传送已取消。".formatted(member.getDisplayName()));
                 return;
