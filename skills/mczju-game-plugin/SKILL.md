@@ -23,7 +23,7 @@ Read only the matching references; do not preload every optional feature. Use [r
 | Leaderboards | [leaderboards.md](references/leaderboards.md) |
 | Items, parties, general utilities | [items-parties-utilities.md](references/items-parties-utilities.md) |
 | TurnTimer or PlayerTargetSelector | [timers-selection.md](references/timers-selection.md) |
-| Voice groups or /party voice | [voice-chat.md](references/voice-chat.md) |
+| Voice groups, /party voice, or audio playback to a player | [voice-chat.md](references/voice-chat.md) |
 | Wiki links; core reload commands when requested | [wiki-reload.md](references/wiki-reload.md) |
 | Reusable game.kit mechanisms: seats, prompts, clocks, hands, HUD | [kit.md](references/kit.md), then only its relevant detail files |
 | Teams (manual assignment, same-team damage, team Tab/voice) or death-to-spectator transitions | [kit-team-spectator.md](references/kit-team-spectator.md) |

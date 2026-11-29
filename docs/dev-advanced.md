@@ -623,6 +623,52 @@ MGC 停用时会尝试清理所有本工具创建的群组。子插件仍应在�
 4. 游戏结束时移除群组，确认成员退出、群组消失；非持久组已自动删除时清理仍应成功。
 5. 重复退出、取消、异常中止及服务器停用，确认持久空组被清理，其他插件创建的群组不受影响。
 
+### 给指定玩家播放音频
+
+在服务器主线程通过 `VoiceAudioUtil` 发起播放。以下示例分别展示 PCM、磁盘文件、子插件 JAR 内的资源和网页直链。
+
+```java
+import com.github.mczjuops.mczjugamecore.utils.VoiceAudioUtil;
+import java.net.URI;
+import java.nio.file.Path;
+
+// pcmSamples 是解码后的 48 kHz、16 位有符号、单声道 PCM。
+boolean started = VoiceAudioUtil.playToPlayer(player.getUniqueId(), pcmSamples);
+
+// plugin 是调用方的 JavaPlugin 实例。
+var fromFile = VoiceAudioUtil.playFromFile(player.getUniqueId(),
+        plugin.getDataFolder().toPath().resolve("audio/start.wav"));
+var fromJar = VoiceAudioUtil.playFromResource(player.getUniqueId(), plugin, "audio/start.wav");
+
+// 高风险接口。仅在核实来源和文件内容安全后使用。
+var fromWeb = VoiceAudioUtil.playFromTrustedUrl(player.getUniqueId(),
+        URI.create("https://assets.example.com/audio/start.wav"));
+```
+
+磁盘路径可使用绝对路径或相对服务器工作目录的路径。打包资源放在子插件的
+`src/main/resources/audio/start.wav`，传入的路径相对于 JAR 根目录。三种加载方式均接受
+48 kHz、16 位有符号、单声道 PCM WAV，音频须大于 0 秒且不超过 60 秒。转换命令示例为
+`ffmpeg -i input.mp3 -ar 48000 -ac 1 -c:a pcm_s16le start.wav`。
+
+**网页直链接口有风险。** 请求从 Paper 服务端发出。开发者必须确认域名、实际访问的地址和文件内容安全，
+并使用自己控制或已经核实的直链。禁止把玩家输入传给该接口。建议使用 HTTPS。接口允许 HTTP(S)，拒绝 URL
+内的用户凭据和重定向，限制文件大小，连接和读取各有 5 秒的超时设置。
+
+文件读取、下载和解码在后台执行，随后回到主线程启动播放。三个加载接口返回 `CompletionStage<Boolean>`。
+`true` 表示播放任务已启动。语音不可用、目标无法接收、已有四个待完成的加载任务、核心停用或资源所属插件
+停用时返回 `false`。文件缺失、下载失败或格式错误会使结果异常完成。请异步处理结果，完成回调可能在后台
+线程运行。需要访问 Bukkit 状态时，将对应操作安排到主线程。
+
+每次播放使用只包含目标玩家的非定位频道。目标无论未入组、在普通组、开放组还是隔离组，
+都可收到音频，无需切换群组。同组其他玩家也听不到。客户端的语音开关和音量仍然生效。
+PCM 接口直接返回 `boolean`，空音频、语音服务不可用、目标离线、未连上语音服务或已关闭语音时返回
+`false`。MGC 会复制 PCM 样本，语音服务负责编码与发包。MGC 或语音服务停止时会中止仍在播放的音频。
+
+在 Paper 上用两个已连接语音的客户端试听。先让两人同处隔离组，用四种输入方式分别向其中一人播放，
+确认另一人听不到且两人的群组成员身份保持原样。对普通组、开放组和未入组重复试听。
+检查目标关闭语音、断开语音连接和服务端缺少语音插件时返回 `false`，以及在语音服务可用时检查无效 WAV、
+文件缺失和网页重定向是否使加载异常完成。
+
 ## 小游戏 Wiki 配置与访问
 
 管理员运行 `/mgcop wiki` 打开分页设置菜单。左键游戏打开链接输入对话框（可查看、修改当前链接），保存空白输入或右键游戏可移除链接。取消或 Esc 关闭对话框不会保存。设置及保存均检查 `mgc.dev` 权限和游戏注册状态。
