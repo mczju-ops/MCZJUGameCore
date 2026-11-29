@@ -36,8 +36,12 @@ Store returned UUIDs and call `removeGroup` on end, cancellation, abort, and chi
 
 ## Audio playback to a player
 
-Call `utils.VoiceAudioUtil.playToPlayer(player.getUniqueId(), pcmSamples)` on the server thread. Provide signed 16-bit mono PCM at 48 kHz as a `short[]`. Read and decode sound files off-thread before scheduling the call. MGC copies the samples and Simple Voice Chat encodes and plays them asynchronously.
+Use `utils.VoiceAudioUtil` on the server thread. Call `playToPlayer(uuid, pcmSamples)` for signed 16-bit mono PCM at 48 kHz as a `short[]`. For PCM WAV with the same format and a duration of up to 60 seconds, use `playFromFile(uuid, path)` for a server file or `playFromResource(uuid, plugin, "audio/start.wav")` for a resource in the child plugin's JAR.
 
-Only the target receives this non-positional audio, including when they are in an isolated voice group. Playback preserves group membership and respects the client's voice toggle and volume. The method returns `true` when playback starts and `false` for empty audio, an unavailable service, or an offline, disconnected or voice-disabled target. MGC stops active playback on core or voice service shutdown.
+`playFromTrustedUrl(uuid, uri)` is a **high-risk API**. The server fetches the HTTP(S) WAV URL directly and rejects redirects and embedded credentials. Verify the host, actual destination, and file contents before calling. Use a developer-controlled or vetted direct link and keep player-provided URLs out of this API.
 
-Test with two connected clients in the same isolated group. Play to one and confirm only that client hears it and both keep their group membership. Repeat in normal and open groups and without a group. Check the `false` result with voice disabled, the target disconnected, and the optional plugin absent.
+The three loading methods do I/O and decoding in the background and start playback on the server thread. Handle their `CompletionStage<Boolean>` asynchronously. Completion callbacks may run off-thread. A load failure completes exceptionally. The PCM API returns a boolean directly. For all inputs, `true` means playback was started and `false` covers unavailable voice or a target unable to receive audio. Pending file loads also return `false` when the concurrency limit is reached or core shuts down.
+
+Only the target receives this non-positional audio, including when they are in an isolated voice group. Playback preserves group membership and respects the client's voice toggle and volume. MGC stops active playback on core or voice service shutdown.
+
+Test all four inputs with two connected clients in the same isolated group. Play to one and confirm only that client hears it and both keep their group membership. Repeat in normal and open groups and without a group. Check the `false` result with voice disabled, the target disconnected, and the optional plugin absent. With the voice service running, check exceptional completion for a missing file, invalid WAV, and an HTTP redirect.

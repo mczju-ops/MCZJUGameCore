@@ -84,14 +84,14 @@ public final class VoiceGroupUtil {
         }
     }
 
-    /** 核心插件停用时调用，清理本工具群组并释放 API 引用。 */
+    /** 核心插件停用时调用，停止本工具的音频和群组操作并释放 API 引用。 */
     public static void shutdown() {
         requireMainThread();
-        if (backend == null) return;
         try {
-            backend.shutdown();
+            if (backend != null) backend.shutdown();
         } finally {
             backend = null;
+            VoiceAudioUtil.cancelPendingLoads();
         }
     }
 
