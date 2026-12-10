@@ -58,6 +58,10 @@ public final class VoiceGroupUtil {
         return backend != null && Bukkit.getPluginManager().isPluginEnabled("voicechat") && backend.isAvailable();
     }
 
+    static boolean playToPlayer(UUID playerUuid, short[] pcm) {
+        return isAvailable() && backend.playToPlayer(playerUuid, pcm);
+    }
+
     /**
      * 让当前成员退出并移除本工具创建的群组；不影响其他来源的群组。
      * @param groupId createGroup 返回的群组 UUID
@@ -80,14 +84,14 @@ public final class VoiceGroupUtil {
         }
     }
 
-    /** 核心插件停用时调用，清理本工具群组并释放 API 引用。 */
+    /** 核心插件停用时调用，停止本工具的音频和群组操作并释放 API 引用。 */
     public static void shutdown() {
         requireMainThread();
-        if (backend == null) return;
         try {
-            backend.shutdown();
+            if (backend != null) backend.shutdown();
         } finally {
             backend = null;
+            VoiceAudioUtil.cancelPendingLoads();
         }
     }
 
@@ -142,6 +146,8 @@ public final class VoiceGroupUtil {
         boolean isAvailable();
         Optional<UUID> createGroup(String name, Collection<PlayerExt> players, Options options);
         boolean removeGroup(UUID groupId);
+        /** 通过语音集成向唯一目标发起播放。 */
+        boolean playToPlayer(UUID playerUuid, short[] pcm);
         void shutdown();
     }
 }
