@@ -2,6 +2,8 @@ debug: true
 main-server: "main"
 # 启用后，为大厅 profile 应用饱和、满血等效果，并发放可打开 /mgc 的菜单钟
 enable-lobby-profile-features: true
+# 应用大厅档案时清空随身物品栏、盔甲和副手，只在快捷栏第 9 格发放菜单钟。
+reset-lobby-inventory: false
 #lobby-spawn: # 大厅出生点
 #  world-key: "minecraft:overworld" # 世界键名（Bukkit world 自 26.1 起为 obsolete）
 #  x: 0.5

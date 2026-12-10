@@ -29,6 +29,7 @@ public class ConfigManager {
     private String mainServer; // velocity 主服
     private ConfigLocation lobbySpawn; // 大厅出生点
     private boolean lobbyProfileFeaturesEnabled;
+    private boolean lobbyInventoryResetEnabled;
 
     private final ConsoleSender logger = new ConsoleSender("MGC: %s".formatted(getClass().getSimpleName()));
 
@@ -66,6 +67,7 @@ public class ConfigManager {
         debug = config.getBoolean("debug", false);
         mainServer = config.getString("main-server", "main");
         lobbyProfileFeaturesEnabled = config.getBoolean("enable-lobby-profile-features", true);
+        lobbyInventoryResetEnabled = config.getBoolean("reset-lobby-inventory", false);
         lobbySpawn = spawn;
         if (lobbySpawn == null) logger.warn("config.yml 未正确配置大厅出生点");
     }
@@ -206,6 +208,13 @@ public class ConfigManager {
 
     public boolean isLobbyProfileFeaturesEnabled() {
         return lobbyProfileFeaturesEnabled;
+    }
+
+    /**
+     * @return 应用大厅档案时是否清空随身物品栏并发放菜单钟，缺省为 false
+     */
+    public boolean isLobbyInventoryResetEnabled() {
+        return lobbyInventoryResetEnabled;
     }
 
     public @Nullable Location getLobbySpawn() {

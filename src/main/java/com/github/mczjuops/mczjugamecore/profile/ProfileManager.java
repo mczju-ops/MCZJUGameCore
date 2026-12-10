@@ -270,16 +270,18 @@ public class ProfileManager implements Listener {
     }
 
     /**
-     * 用于给特定的profile在切换时，加上一些效果，比如在lobby状态时给饱和、给钟。
-     * 感觉只有lobby profile会用到，先这样写，后面如果要扩展时，则删了这个函数
+     * 在档案应用后设置大厅状态，并按配置整理随身物品和菜单钟。
      * @param player 玩家
      * @param profileId profile id
      */
     private void applyConfiguredProfileState(Player player, String profileId) {
+        var config = MCZJUGameCore.getConfigManager();
+        boolean lobbyProfile = ProfileData.LOBBY_PROFILE_ID.equals(profileId);
+        boolean resetInventory = lobbyProfile && config.isLobbyInventoryResetEnabled();
         var registeredItem = MCZJUGameCore.getItemManager().get(MGCMaterial.LOBBY_MENU_CLOCK.toString());
         LobbyMenuClock lobbyMenuClock = registeredItem instanceof LobbyMenuClock clock ? clock : null;
 
-        if (ProfileData.LOBBY_PROFILE_ID.equals(profileId)) {
+        if (lobbyProfile) {
             player.clearActivePotionEffects();
             player.setGlowing(false);
             player.setInvulnerable(false);
@@ -314,20 +316,23 @@ public class ProfileManager implements Listener {
             ));
         }
 
+        if (resetInventory) {
+            player.getInventory().clear();
+        }
+
         if (lobbyMenuClock != null) {
-            if (MCZJUGameCore.getConfigManager().isLobbyProfileFeaturesEnabled()
-                    && ProfileData.LOBBY_PROFILE_ID.equals(profileId)) {
+            if (lobbyProfile && (resetInventory || config.isLobbyProfileFeaturesEnabled())) {
                 lobbyMenuClock.ensureInFixedSlot(player);
             } else {
                 lobbyMenuClock.ensureInFixedSlotIfPresent(player);
             }
         }
 
-        if (!MCZJUGameCore.getConfigManager().isLobbyProfileFeaturesEnabled()) {
+        if (!config.isLobbyProfileFeaturesEnabled()) {
             return;
         }
 
-        if (!ProfileData.LOBBY_PROFILE_ID.equals(profileId)) {
+        if (!lobbyProfile) {
             player.removePotionEffect(PotionEffectType.SATURATION);
             return;
         }
