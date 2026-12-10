@@ -10,6 +10,8 @@ When applying the lobby profile, the core clears the player's invulnerability fl
 
 Lobby profile application, including login restoration, also clears entity glow regardless of the features toggle; child plugins remain responsible for viewer-specific glow packets.
 
+The core's `reset-lobby-inventory` setting defaults to `false`. When enabled, applying the lobby profile on return or login clears the main inventory, hotbar, armor, and offhand, then places one MGC menu clock in hotbar slot 9. This setting works independently of `enable-lobby-profile-features`. Lobby ender chest and XP still come from the lobby snapshot. Give game items only after the core has applied the game profile.
+
 Normal flow: the core saves the current profile and applies the game profile **before** invoking the wait-admission callback or `onPlayerMidJoin`. At normal leave it invokes the quit/wait strategy and then restores the lobby profile. End/cancel/abort hooks run before the manager removes remaining members and restores their lobby profiles. These orders describe the current implementation, not permission to bypass managers. Admission rejection (`JOIN_FAIL`) is a special rollback path; it is not a child-plugin cleanup hook or a guarantee that lobby restoration has happened.
 
 ## When to give or clear items
