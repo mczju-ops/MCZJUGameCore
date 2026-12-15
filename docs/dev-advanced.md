@@ -721,12 +721,3 @@ PCM 接口直接返回 `boolean`，空音频、语音服务不可用、目标离
 ## 游戏统计与成就
 
 如需记录玩家统计、报告胜负或添加成就，请参阅 [游戏统计与成就](dev-achievements.md)，其中包含接入示例和玩家查询指令。
-
-## 小游戏资源包下载地址
-
-将资源包发布到小游戏服宿主机的 `/home/mczju2026/container/nginx/nginx/download/resourcepack/<game-id>/<file>.zip`。从 `resourcepack/` 开始保留相对路径，即可得到两条 HTTPS 直链。
-
-- 校内用 `https://download.mczju.com/resourcepack/<game-id>/<file>.zip`
-- 校外用 `https://downloadp.mczju.com/resourcepack/<game-id>/<file>.zip`
-
-给客户端发送 ZIP 直链和实际发布文件的 SHA-1。MCZJUMusicpack 的线上清单仍使用校外 HTTP 代理，插件本地生成的同名文件也可能与发布版不同。详见[音乐包清单、发布步骤与双线路校验示例](../skills/mczju-game-plugin/references/resource-packs.md)。

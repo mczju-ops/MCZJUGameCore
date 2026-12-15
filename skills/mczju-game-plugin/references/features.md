@@ -4,7 +4,6 @@ Read only the reference matching the task. This file remains a lightweight index
 
 | Task | Reference |
 | --- | --- |
-| Resource pack uploads, campus and off-campus HTTPS URLs, SHA-1 | [resource-packs.md](resource-packs.md) |
 | PlayerExt, manager access, persistent PlayerData | [player-data.md](player-data.md) |
 | Automatic inventory/profile isolation and safe give/clear timing | [profiles.md](profiles.md) |
 | Managed Tab names, prefixes and suffixes | [tab-display.md](tab-display.md) |

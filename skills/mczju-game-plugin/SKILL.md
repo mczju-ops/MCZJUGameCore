@@ -1,6 +1,6 @@
 ---
 name: mczju-game-plugin
-description: Design, implement, review, debug, and test Minecraft Paper minigame plugins built on MCZJUGameCore (MGC). Use when working on an MGC child plugin involving game lifecycle, game/room classes, wait/death/quit strategies, mid-game joining, registration, PlayerExt, persistent PlayerData, inventory isolation, menus, leaderboards, parties, resource pack hosting and HTTPS download URLs, MGCItem, reusable game.kit mechanisms, or related MGC managers and utilities.
+description: Design, implement, review, debug, and test Minecraft Paper minigame plugins built on MCZJUGameCore (MGC). Use when working on an MGC child plugin involving game lifecycle, game/room classes, wait/death/quit strategies, mid-game joining, registration, PlayerExt, persistent PlayerData, inventory isolation, menus, leaderboards, parties, MGCItem, reusable game.kit mechanisms, or related MGC managers and utilities.
 ---
 
 # Develop MCZJUGameCore plugins
@@ -13,7 +13,6 @@ Read only the matching references; do not preload every optional feature. Use [r
 
 | Task | Read |
 | --- | --- |
-| Resource pack uploads, campus and off-campus HTTPS URLs, SHA-1 | [resource-packs.md](references/resource-packs.md) |
 | Lifecycle, rooms, registration, reconnect and shutdown | [core-workflow.md](references/core-workflow.md) |
 | Run a child plugin's gameplay on a live test server | `mczju-game-test` skill |
 | PlayerExt, managers, persistent data | [player-data.md](references/player-data.md) |
