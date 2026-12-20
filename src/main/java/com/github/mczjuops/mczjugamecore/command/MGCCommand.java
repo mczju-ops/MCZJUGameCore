@@ -8,6 +8,7 @@ import com.github.mczjuops.mczjugamecore.menu.MainMenu;
 import com.github.mczjuops.mczjugamecore.player.PlayerExt;
 import com.github.mczjuops.mczjugamecore.player.strategy.PlayerQuitReason;
 import com.github.mczjuops.mczjugamecore.utils.CommandUtils;
+import com.github.mczjuops.mczjugamecore.utils.ServerTransfer;
 import com.github.mczjuops.mczjugamecore.utils.TextParser;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -25,6 +26,7 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.List;
 
+/** 玩家小游戏命令，支持本地游戏和配置中的外部游戏入口。 */
 public class MGCCommand implements BrigadierCommand {
 
     @Override
@@ -65,7 +67,7 @@ public class MGCCommand implements BrigadierCommand {
                         })
                         .then(Commands.argument("game", StringArgumentType.word())
                                 .suggests((ctx, builder) ->
-                                        CommandUtils.suggestMatching(MCZJUGameCore.getGameManager().getRegisteredGameIds(), builder)
+                                        CommandUtils.suggestMatching(MCZJUGameCore.getConfigManager().getMenuGameMetas().keySet(), builder)
                                 )
                                 .executes(this::executeJoin)
                         )
@@ -154,7 +156,7 @@ public class MGCCommand implements BrigadierCommand {
         sender.sendMessage(TextParser.parse("<yellow>/mgc stats [游戏] <gray>-</gray> <aqua>查询我的统计"));
         sender.sendMessage(TextParser.parse("<yellow>/mgc achievements [游戏] <gray>-</gray> <aqua>查询成就进度及全服完成比例"));
         sender.sendMessage(TextParser.parse("<yellow>/mgc help <gray>-</gray> <aqua>查看命令帮助"));
-        sender.sendMessage(TextParser.parse("<yellow>/mgc join <游戏> <gray>-</gray> <aqua>加入指定游戏"));
+        sender.sendMessage(TextParser.parse("<yellow>/mgc join <游戏> <gray>-</gray> <aqua>加入本地或外部游戏"));
         sender.sendMessage(TextParser.parse("<yellow>/mgc joinroom <游戏> <房间> <gray>-</gray> <aqua>加入指定游戏房间（部分游戏可用）"));
         sender.sendMessage(TextParser.parse("<yellow>/mgc leave <gray>-</gray> <aqua>退出当前游戏"));
         sender.sendMessage(TextParser.parse("<yellow>/mgc leave notip <gray>-</gray> <aqua>退出当前游戏时不提示未在游戏中"));
@@ -187,8 +189,7 @@ public class MGCCommand implements BrigadierCommand {
         var gameManager = MCZJUGameCore.getGameManager();
         String gameId = StringArgumentType.getString(ctx, "game");
         if (!gameManager.getRegisteredGameIds().contains(gameId)) {
-            player.sender().warn("不存在该游戏");
-            return 0;
+            return ServerTransfer.joinExternal(player, gameId) ? Command.SINGLE_SUCCESS : 0;
         }
 
         MCZJUGameCore.getGameManager().joinGame(player, gameId);

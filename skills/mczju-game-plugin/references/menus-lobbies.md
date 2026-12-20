@@ -12,9 +12,15 @@ Use `AlertMenu` for confirmation of impactful actions, but keep the confirmed ac
 
 MGC reads `game-categories` from its `config.yml`: each stable category ID maps to a MiniMessage `name`, a list of MiniMessage `lore` lines, and an optional Bukkit Material `icon` (e.g. `GRASS_BLOCK` or `DIAMOND_SWORD`). Icons are used in the main menu, category assignment menu, and category lobby settings. Missing icons default to `CHEST`; invalid, air, or non-item materials log a warning and fall back to `CHEST`. With zero or one category the main menu displays all games; with multiple categories it displays categories first, then the selected category's games. Category lists and per-category game lists use the existing 27-slot layout without pagination. Without categories, the full game list also retains the 27-game limit.
 
-Administrators with `mgc.dev` use `/mgcop category`: choose a registered game in a chest menu (45 games per page), then choose an existing category in a non-paginated chest menu. Successful saves send feedback and return to the original game-list page. Assignments persist by game ID in MGC's `game-categories.yml`; child plugins need no `GameMeta` or registration changes. Unassigned games and assignments to deleted categories resolve to the first configured category. Keep each category within 27 games, including fallback games.
+Administrators with `mgc.dev` use `/mgcop category`: choose a registered or external game in a chest menu (45 games per page), then choose an existing category in a non-paginated chest menu. Successful saves send feedback and return to the original game-list page. Assignments persist by game ID in MGC's `game-categories.yml`; child plugins need no `GameMeta` or registration changes. Unassigned games and assignments to deleted categories resolve to the first configured category. Keep each category within 27 games, including fallback games.
 
 `MCZJUGameCore.getConfigManager().getGameCategories()` returns the ordered, read-only category map (`GameCategory(name, lore, icon)`, with `icon()` returning `Material`; the two-argument constructor keeps the default chest icon). `getGameCategory(gameId)` returns the effective category ID or null when no categories exist. `setGameCategory(gameId, categoryId)` must run on the server thread and returns false if the game/category is invalid or persistence fails; failed saves keep the previous assignment.
+
+### External games
+
+Define `external-games.<id>.server` in core `config.yml` using the proxy target name. Optional `name`, `icon`, `author` and `lore` control the menu entry. Use IDs matching `[a-zA-Z0-9_+-]+`. Local games take precedence. Run `/mgcop reload config`, then assign any configured category via `/mgcop category`. An external category is an ordinary category. Use `ConfigManager.getMenuGameMetas()` for combined entries. External games have no local rooms or lifecycle.
+
+The main menu and `/mgc join <id>` call `ServerTransfer.joinExternal(player, id)` on the server thread. Only solo players or party leaders may initiate. Everyone must be outside local games, including waiting rooms. The proxy must accept BungeeCord Connect messages. Requests are sent individually without capacity checks or party restoration. A true result means at least one request was sent.
 
 ### Category lobbies
 

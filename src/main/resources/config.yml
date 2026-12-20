@@ -30,3 +30,20 @@ game-categories: {}
 #    icon: DIAMOND_SWORD
 #    lore:
 #      - "<gray>与其他玩家一较高下"
+#  external:
+#    name: "<light_purple>外部游戏"
+#    icon: ENDER_EYE
+#    lore:
+#      - "<gray>前往其它子服务器游玩"
+
+# 外部游戏 ID 用于 /mgc join 和菜单，server 填代理端注册的服务器名。
+# 将下方示例替换空配置后执行 /mgcop reload config，再用 /mgcop category 分配类别。
+external-games: {}
+#external-games:
+#  bedwars:
+#    server: "bedwars-server"
+#    name: "<red>起床战争"
+#    icon: RED_BED
+#    author: "MCZJU"
+#    lore:
+#      - "<gray>保护自己的床，摧毁敌人的床！"

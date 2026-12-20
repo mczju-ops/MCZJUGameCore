@@ -606,6 +606,9 @@ game-categories:
     icon: DIAMOND_SWORD
     lore:
       - "<gray>与其他玩家一较高下"
+  external:
+    name: "<light_purple>外部游戏"
+    icon: ENDER_EYE
 ```
 
 没有类别或只有一个类别时，主菜单保持原有行为，直接显示全部游戏。有多个类别时，主菜单只展示类别，点击后打开该类别的游戏箱子菜单，底部可返回类别列表。原有加入游戏、选择房间、进入大厅的点击行为保留。类别和每个类别内的游戏均最多 27 个且不分页；没有启用分类时全部游戏也最多 27 个。
@@ -618,7 +621,26 @@ game-categories:
 
 - `getGameCategories()`：按配置顺序返回只读类别表，值为 `GameCategory(name, lore, icon)`（`icon()` 返回 `Material`；两参数构造仍使用默认箱子图标）。
 - `getGameCategory(gameId)`：返回有效类别 ID，无类别时返回 `null`。
-- `setGameCategory(gameId, categoryId)`：在服务器线程设置并保存，返回是否成功；游戏必须已注册，类别必须存在。
+- `setGameCategory(gameId, categoryId)`：在服务器线程设置并保存，返回是否成功；游戏必须已注册或已配置为外部游戏，类别必须存在。
+
+### 外部小游戏
+
+在核心 `config.yml` 中添加入口。游戏 ID 可用英文字母、数字、下划线、加号和连字符。必填的 `server` 对应代理端注册的子服名。若 ID 重复，本地游戏优先。
+
+```yaml
+external-games:
+  bedwars:
+    server: "bedwars-server"
+    name: "<red>起床战争"
+    icon: RED_BED
+    author: "MCZJU"
+    lore:
+      - "<gray>保护自己的床，摧毁敌人的床！"
+```
+
+执行 `/mgcop reload config`，再用 `/mgcop category` 将 `bedwars` 放入上例的「外部游戏」或任意其他类别。重新打开菜单即可查看。配置管理器的 `getMenuGameMetas()` 汇总本地和外部入口，`getExternalServer(gameId)` 只返回有效外部入口的目标服名。外部入口不注册本地游戏、房间或 Wiki。
+
+点击图标或执行 `/mgc join bedwars` 均通过代理的 BungeeCord 通道发送 `Connect` 消息，无需玩家拥有 `/server` 权限。单人直接转服，组队时仅队长可发起。全员都须先离开本地游戏，包括等待中的房间。插件逐人请求转服，不查询容量、不等待代理确认，也不在目标服重建队伍。
 
 手动验收（需要兼容的 Paper 服务器）：
 
@@ -627,5 +649,6 @@ game-categories:
 3. 在类别页检查加入游戏、右键选房、进入大厅和返回类别按钮。
 4. 重启服务器确认分类保留；删除类别后确认原游戏归入首类别。
 5. 用无权限玩家和控制台执行命令；打开类别选择后撤销权限或删除类别，确认不能保存且有错误提示。
+6. 在启用 BungeeCord 消息的代理下，用无 `/server` 权限的玩家验证补全、单人转服、队员被拒和队长点击菜单带全队转服。确认有人在本地房间时全队留在原服，删除入口并重载后旧菜单无法再发起转服。
 
 当前代码构建之外的服务器行为需按以上步骤实测，未启动服务器时不视为已完成手动验收。
