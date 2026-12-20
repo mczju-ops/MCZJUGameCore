@@ -1,6 +1,7 @@
 package com.github.mczjuops.mczjugamecore.config;
 
 import com.github.mczjuops.mczjugamecore.MCZJUGameCore;
+import com.github.mczjuops.mczjugamecore.game.GameMeta;
 import com.github.mczjuops.mczjugamecore.utils.sender.impl.ConsoleSender;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -20,7 +21,12 @@ import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
+/** 管理核心配置、外部游戏入口及菜单分类。 */
 public class ConfigManager {
+
+    private record ExternalGame(String server, GameMeta meta) {}
+
+    private Map<String, ExternalGame> externalGames = Map.of();
 
     private Map<String, GameCategory> gameCategories = Map.of();
     private final Map<String, String> gameCategoryAssignments = new LinkedHashMap<>();
@@ -49,7 +55,7 @@ public class ConfigManager {
     }
 
     /**
-     * 只读取 config.yml（核心设置及类别定义），不读取类别分配或大厅文件。
+     * 只读取 config.yml（核心设置、外部游戏及类别定义），不读取类别分配或大厅文件。
      * 解析失败保留原配置；菜单重新打开后更新，玩家档案不在此处切换或重新加载。
      * @throws IllegalStateException 文件读取或 YAML 解析失败
      */
@@ -63,6 +69,7 @@ public class ConfigManager {
         }
         ConfigLocation spawn = loadLocation(config);
         loadGameCategories(config);
+        loadExternalGames(config);
         plugin.reloadConfig();
         debug = config.getBoolean("debug", false);
         mainServer = config.getString("main-server", "main");
@@ -90,6 +97,51 @@ public class ConfigManager {
             }
         }
         gameCategories = Collections.unmodifiableMap(categories);
+    }
+
+    private void loadExternalGames(FileConfiguration config) {
+        Map<String, ExternalGame> games = new LinkedHashMap<>();
+        var section = config.getConfigurationSection("external-games");
+        if (section != null) {
+            for (String id : section.getKeys(false)) {
+                var game = section.getConfigurationSection(id);
+                String server = game == null ? null : game.getString("server");
+                if (!id.matches("[a-zA-Z0-9_+-]+") || server == null || server.isBlank()) {
+                    logger.warn("跳过外部游戏 %s，请检查游戏 ID 和 server 配置".formatted(id));
+                    continue;
+                }
+                Material icon = Material.matchMaterial(game.getString("icon", "ENDER_EYE"));
+                if (icon == null || icon.isAir() || !icon.isItem()) {
+                    logger.warn("外部游戏 %s 的图标无效，使用 ENDER_EYE".formatted(id));
+                    icon = Material.ENDER_EYE;
+                }
+                GameMeta meta = new GameMeta(game.getString("name", id), icon,
+                        game.getString("author", "<gray>未知"), List.copyOf(game.getStringList("lore")));
+                games.put(id, new ExternalGame(server.strip(), meta));
+            }
+        }
+        externalGames = games;
+    }
+
+    /**
+     * @return 菜单、分类和加入命令共用的只读游戏列表，同名本地游戏优先
+     */
+    public Map<String, GameMeta> getMenuGameMetas() {
+        var local = MCZJUGameCore.getGameManager().getGameMetas();
+        if (externalGames.isEmpty()) return local;
+        var metas = new LinkedHashMap<>(local);
+        externalGames.forEach((id, game) -> metas.putIfAbsent(id, game.meta()));
+        return Collections.unmodifiableMap(metas);
+    }
+
+    /**
+     * @param gameId 菜单中的游戏 ID
+     * @return 当前配置中的代理目标服名，本地游戏或未知 ID 返回 null
+     */
+    public @Nullable String getExternalServer(String gameId) {
+        var game = externalGames.get(gameId);
+        return game == null || MCZJUGameCore.getGameManager().getGameMetas().containsKey(gameId)
+                ? null : game.server();
     }
 
     private Path categoryStorageFile() {
@@ -132,7 +184,7 @@ public class ConfigManager {
 
     /**
      * 获取游戏的有效类别。未分类或原类别已删除时归入配置中的第一个类别。
-     * @param gameId 注册的游戏 ID
+     * @param gameId 本地或外部游戏 ID
      * @return 类别 ID；没有配置类别时返回 null
      */
     public @Nullable String getGameCategory(String gameId) {
@@ -143,12 +195,12 @@ public class ConfigManager {
 
     /**
      * 设置并保存游戏类别；保存失败时保留原分类。调用方应在服务器线程调用。
-     * @param gameId 已注册的游戏 ID
+     * @param gameId 本地或外部游戏 ID
      * @param categoryId 当前配置中存在的类别 ID
      * @return 游戏和类别有效且写入成功时返回 true，否则返回 false
      */
     public boolean setGameCategory(String gameId, String categoryId) {
-        if (!MCZJUGameCore.getGameManager().getRegisteredGameIds().contains(gameId)
+        if (!getMenuGameMetas().containsKey(gameId)
                 || !gameCategories.containsKey(categoryId)) return false;
         Map<String, String> updated = new LinkedHashMap<>(gameCategoryAssignments);
         updated.put(gameId, categoryId);

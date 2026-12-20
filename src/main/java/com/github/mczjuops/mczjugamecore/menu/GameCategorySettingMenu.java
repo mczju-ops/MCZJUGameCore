@@ -33,7 +33,7 @@ public class GameCategorySettingMenu extends Menu {
 
     private void setupGames() {
         var config = MCZJUGameCore.getConfigManager();
-        var metas = MCZJUGameCore.getGameManager().getGameMetas();
+        var metas = config.getMenuGameMetas();
         List<String> ids = metas.keySet().stream().sorted().toList();
         int maxPage = Math.max(0, (ids.size() - 1) / PAGE_SIZE);
         int actualPage = Math.min(page, maxPage);
@@ -63,7 +63,7 @@ public class GameCategorySettingMenu extends Menu {
 
     private void setupCategories() {
         var config = MCZJUGameCore.getConfigManager();
-        var meta = MCZJUGameCore.getGameManager().getGameMetas().get(gameId);
+        var meta = config.getMenuGameMetas().get(gameId);
         setSlot(4, ItemBuilder.of(Material.CLOCK)
                 .customName(meta == null ? gameId : meta.displayName())
                 .lore(List.of("<yellow>请选择此游戏的类别")).build());

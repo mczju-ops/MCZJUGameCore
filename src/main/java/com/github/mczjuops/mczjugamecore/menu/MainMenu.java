@@ -7,8 +7,7 @@ import com.github.mczjuops.mczjugamecore.game.manager.AbstractGameManager;
 import com.github.mczjuops.mczjugamecore.game.room.menu.GameRoomSelectMenu;
 import com.github.mczjuops.mczjugamecore.player.PlayerExt;
 import com.github.mczjuops.mczjugamecore.utils.ItemBuilder;
-import com.google.common.io.ByteArrayDataOutput;
-import com.google.common.io.ByteStreams;
+import com.github.mczjuops.mczjugamecore.utils.ServerTransfer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -119,8 +118,8 @@ public class MainMenu extends Menu {
     }
 
     private void setupGames(String selectedCategory) {
-        var gameMetas = gameManager.getGameMetas();
         var config = MCZJUGameCore.getConfigManager();
+        var gameMetas = wiki ? gameManager.getGameMetas() : config.getMenuGameMetas();
         List<String> gameIds = gameMetas.keySet().stream()
                 .filter(id -> selectedCategory == null || selectedCategory.equals(config.getGameCategory(id)))
                 .toList();
@@ -129,8 +128,9 @@ public class MainMenu extends Menu {
         for (var entry : arrangedIds.entrySet()) {
             String gameId = arrangedIds.get(entry.getKey());
             GameMeta meta = gameMetas.get(gameId);
-            boolean playerSelectable = gameManager.playerSelectable(gameId);
-            boolean hasLobby = MCZJUGameCore.getLobbyManager().hasLobby(gameId);
+            boolean external = config.getExternalServer(gameId) != null;
+            boolean playerSelectable = !external && gameManager.playerSelectable(gameId);
+            boolean hasLobby = !external && MCZJUGameCore.getLobbyManager().hasLobby(gameId);
             List<String> lore = new ArrayList<>(meta.description());
             lore.add("");
             lore.add("<yellow>作者：<white>%s".formatted(meta.author()));
@@ -138,6 +138,9 @@ public class MainMenu extends Menu {
             if (wiki) {
                 lore.add(MCZJUGameCore.getGameWikiManager().getLink(gameId) == null
                         ? "<red>尚未设置 Wiki" : "<yellow>▶ 点击查看 Wiki");
+            } else if (external) {
+                lore.add("<yellow><b>▶ 点击跨服加入游戏");
+                lore.add("<gray>组队时由队长带队，跨服后不保留队伍");
             } else if (hasLobby && playerSelectable) {
                 lore.add("<yellow><b>▶ 左键 进入游戏大厅");
                 lore.add("<yellow><b>▶ 右键 选择游戏房间");
@@ -165,7 +168,9 @@ public class MainMenu extends Menu {
                             }
                             return;
                         }
-                        if (hasLobby && playerSelectable) {
+                        if (external) {
+                            ServerTransfer.joinExternal(player, gameId);
+                        } else if (hasLobby && playerSelectable) {
                             if (event.getClick() == ClickType.LEFT) {
                                 teleportToGameLobby(player, gameId);
                             } else if (event.getClick() == ClickType.RIGHT) {
@@ -281,12 +286,7 @@ public class MainMenu extends Menu {
                         .build(),
                 (player, _) -> new AlertMenu(player.player(), "确认返回生存世界？", () -> {
                     player.player().closeInventory();
-                    String mainServerName = MCZJUGameCore.getConfigManager().getMainServer();
-
-                    ByteArrayDataOutput out = ByteStreams.newDataOutput();
-                    out.writeUTF("Connect");
-                    out.writeUTF(mainServerName);
-                    player.player().sendPluginMessage(MCZJUGameCore.getInstance(), "BungeeCord", out.toByteArray());
+                    ServerTransfer.connect(player.player(), MCZJUGameCore.getConfigManager().getMainServer());
                 }).open()
         );
     }
